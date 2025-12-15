@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASTROSPHERE - Login</title>
+    <script  type="module" src="login.js" defer></script>
+    <link rel="icon" href="images/favicon.png">
+    <link rel="stylesheet" href="style_for_login.css">
+
+    <style>
+        /* Tab nav styles */
+        .tab-nav { display:flex; gap:2rem; margin-bottom:1rem; justify-content:center; }
+        .tab-nav { margin-top:2rem; }
+        .tab { background:transparent; border:1px solid rgba(148,163,184,0.15); color:#e6eef8; padding:0.5rem 1rem; border-radius:8px; cursor:pointer; font-weight:600; }
+        .tab.active { background:linear-gradient(90deg,#14b8a6,#06b6d4); color:#fff; box-shadow:0 6px 20px rgba(6,182,212,0.15); }
+        .hidden { display:none; }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <div class="nav-title">ASTROSPHERE</div>
+                <div class="nav-subtitle">by SYNC</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+                <!-- Warning banner: shown when auth failed to initialize (e.g., opened over file://) -->
+                <div id="authWarning" style="display:none; max-width:450px; margin:0 auto 1rem; padding:1rem; border-radius:8px; background:linear-gradient(90deg,#7f1d1d,#b91c1c); color:#fff; box-shadow:0 8px 30px rgba(0,0,0,0.3);">
+                        <strong>Authentication not available</strong>
+                        <div style="margin-top:0.5rem; font-size:0.95rem; color:#fee2e2">It looks like Firebase failed to initialize (this commonly happens when opening the file directly). Serve the folder over HTTP and try again.</div>
+                        <div style="margin-top:0.75rem; font-size:0.9rem; color:#fee2e2">Quick run (PowerShell):</div>
+                        <pre style="background:rgba(255,255,255,0.03); padding:0.5rem; border-radius:6px; margin-top:0.5rem;">python -m http.server 8000</pre>
+                        <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
+                            <button id="reloadBtn" style="background:#ffffff11; color:#fff; border:1px solid rgba(255,255,255,0.06); padding:0.5rem 0.75rem; border-radius:6px; cursor:pointer;">Reload</button>
+                            <button id="copyCmd" style="background:#ffffff11; color:#fff; border:1px solid rgba(255,255,255,0.06); padding:0.5rem 0.75rem; border-radius:6px; cursor:pointer;">Copy command</button>
+                        </div>
+                </div>
+        <div class="form-box">
+            <!-- Tabs to switch between Sign Up and Log In -->
+
+            <!-- Sign Up view -->
+            <div id="signupView" class="view">
+                <form id="signupForm">
+                    <h2>Create Account</h2>
+                    <input id="email" type="email" name="email" placeholder="Email" required>
+                    <input id="password" type="password" name="password" placeholder="Password" required>
+                    <button id="submit" type="submit">Sign Up</button>
+                </form>
+            </div>
+
+            <!-- Log In view (hidden by default) -->
+            <div id="loginView" class="view hidden">
+                <form id="loginForm">
+                    <h2>Log In</h2>
+                    <input id="loginEmail" type="email" name="email" placeholder="Email" required>
+                    <input id="loginPassword" type="password" name="password" placeholder="Password" required>
+                    <button id="loginSubmit" type="submit">Sign In</button>
+                </form>
+            </div>
+            
+            <div class="tab-nav" role="tablist">
+                <button id="tabSignup" class="tab active" type="button">Create Account</button>
+                <button id="tabLogin" class="tab" type="button">Log In</button>
+            </div>
+
+        </div>
+    </div>
+            <!-- Inline resilient tab handlers so the page stays responsive even if module fails to load -->
+            <script>
+                (function () {
+                    function showLoginView(prefillEmail) {
+                        const signupView = document.getElementById('signupView');
+                        const loginView = document.getElementById('loginView');
+                        const tabLogin = document.getElementById('tabLogin');
+                        const tabSignup = document.getElementById('tabSignup');
+                        if (signupView && loginView) {
+                            signupView.classList.add('hidden');
+                            loginView.classList.remove('hidden');
+                        }
+                        if (tabLogin && tabSignup) {
+                            tabLogin.classList.add('active');
+                            tabSignup.classList.remove('active');
+                        }
+                        if (prefillEmail) {
+                            const le = document.getElementById('loginEmail');
+                            if (le) le.value = prefillEmail;
+                        }
+                    }
+
+                    function showSignupView() {
+                        const signupView = document.getElementById('signupView');
+                        const loginView = document.getElementById('loginView');
+                        const tabLogin = document.getElementById('tabLogin');
+                        const tabSignup = document.getElementById('tabSignup');
+                        if (signupView && loginView) {
+                            signupView.classList.remove('hidden');
+                            loginView.classList.add('hidden');
+                        }
+                        if (tabLogin && tabSignup) {
+                            tabLogin.classList.remove('active');
+                            tabSignup.classList.add('active');
+                        }
+                    }
+
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const tabSignupBtn = document.getElementById('tabSignup');
+                        const tabLoginBtn = document.getElementById('tabLogin');
+                        if (tabSignupBtn) tabSignupBtn.addEventListener('click', showSignupView);
+                        if (tabLoginBtn) tabLoginBtn.addEventListener('click', function () { showLoginView(); });
+                        // Prevent forms from submitting to a blank page if auth JS failed to load
+                        const signupForm = document.getElementById('signupForm');
+                        const loginForm = document.getElementById('loginForm');
+                        if (signupForm) {
+                            signupForm.addEventListener('submit', function (e) {
+                                if (!window.__authReady) {
+                                    e.preventDefault();
+                                    alert('Authentication not available. Please serve the site over HTTP and try again.');
+                                }
+                            });
+                        }
+                        if (loginForm) {
+                            loginForm.addEventListener('submit', function (e) {
+                                if (!window.__authReady) {
+                                    e.preventDefault();
+                                    // show persistent banner instead of blocking alert
+                                    const bw = document.getElementById('authWarning');
+                                    if (bw) bw.style.display = 'block';
+                                }
+                            });
+                        }
+                        // Show the authWarning banner if auth hasn't started after short delay
+                        setTimeout(() => {
+                            if (!window.__authReady) {
+                                const bw = document.getElementById('authWarning');
+                                if (bw) bw.style.display = 'block';
+                            }
+                        }, 1200);
+
+                        // Reload and copy command buttons
+                        const reloadBtn = document.getElementById('reloadBtn');
+                        const copyBtn = document.getElementById('copyCmd');
+                        if (reloadBtn) reloadBtn.addEventListener('click', () => window.location.reload());
+                        if (copyBtn) copyBtn.addEventListener('click', () => {
+                            const cmd = 'python -m http.server 8000';
+                            navigator.clipboard?.writeText(cmd).then(() => {
+                                copyBtn.textContent = 'Copied';
+                                setTimeout(() => copyBtn.textContent = 'Copy command', 1500);
+                            });
+                        });
+                    });
+                })();
+            </script>
+</body>
+</html>

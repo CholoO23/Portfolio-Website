@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ASTROSPHERE</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="images/icon.png">
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState } = React;
+
+      // Lightbox Component with Scroll Zoom
+      const ImageLightbox = ({ image, title, description, onClose }) => {
+        const [scale, setScale] = useState(1);
+        const [position, setPosition] = useState({ x: 0, y: 0 });
+        const [isDragging, setIsDragging] = useState(false);
+        const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+
+        const handleMouseDown = (e) => {
+          if (scale > 1) {
+            setIsDragging(true);
+            setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
+          }
+        };
+
+        const handleMouseMove = (e) => {
+          if (isDragging && scale > 1) {
+            setPosition({
+              x: e.clientX - dragStart.x,
+              y: e.clientY - dragStart.y
+            });
+          }
+        };
+
+        const handleMouseUp = () => {
+          setIsDragging(false);
+        };
+
+        const handleWheel = (e) => {
+          e.preventDefault();
+          const delta = e.deltaY * -0.001;
+          const newScale = Math.min(Math.max(0.5, scale + delta), 5);
+          setScale(newScale);
+          
+          if (newScale === 1) {
+            setPosition({ x: 0, y: 0 });
+          }
+        };
+
+        const handleImageClick = () => {
+          if (scale === 1) {
+            setScale(2);
+          } else {
+            setScale(1);
+            setPosition({ x: 0, y: 0 });
+          }
+        };
+
+        return (
+          <div 
+            className="lightbox-overlay" 
+            onClick={onClose}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+          >
+            <button className="close-btn" onClick={onClose}>×</button>
+            <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
+              {/* Persistent title in lightbox — remains visible after clicking/zooming (not hover-dependent) */}
+              {title && (
+                <h3 className="lightbox-title" style={{ margin: '0 0 0.5rem', color: '#ffffff', fontSize: '1.25rem', fontWeight: 700 }}>{title}</h3>
+              )}
+              <div 
+                className="lightbox-image-container"
+                onWheel={handleWheel}
+              >
+                <img
+                  src={image}
+                  alt={title}
+                  className={`lightbox-image ${scale > 1 ? 'zoomed' : ''}`}
+                  style={{
+                    transform: `scale(${scale}) translate(${position.x / scale}px, ${position.y / scale}px)`,
+                  }}
+                  onMouseDown={handleMouseDown}
+                  onClick={handleImageClick}
+                  draggable={false}
+                />
+              </div>
+              {description && (
+                <p className="lightbox-description">{description}</p>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      const ArtistPortfolio = () => {
+        const [currentPage, setCurrentPage] = useState('home');
+        const [selectedArtist, setSelectedArtist] = useState(null);
+        const [lightboxImage, setLightboxImage] = useState(null);
+        const [clickedItems, setClickedItems] = useState(new Set());
+
+        // ARTIST DATA
+        const artists = [
+          { 
+            id: 'artist1',
+            name: 'Ryman',
+            specialty: 'Digital & Traditional Artist',
+            avatar: 'A1',
+            profileImage: 'images/ry_profile.jpg',
+            bio: 'Hello there! I am an animator and illustrator who has a ton of work in progress in Illustrations. I love watching and reading action related media as it’s my dream to be part of an action related anime project.',
+            skills: "List the artist's skills, techniques, software, or mediums they work with.",
+            email: 'rrcatan19@gmail.com',
+            instagram: '@burnok1997',
+            website: '@RrOwl98',
+            portfolio: [
+              { title: 'Live', image: 'images/catan_1.png', description: 'Drew Agni for our portfolio ' },
+              { title: 'The Gambit', image: 'images/catan_2.png', description: 'Gambit drawing I did for our old portfolio. Also was testing out a style i wanted to do since it’s easier' },
+              { title: 'Kamehameha', image: 'images/catan_3.png', description: 'Drew goku to test out a style i thought up' },
+              { title: 'Magik', image: 'images/catan_4.png', description: 'Another drawing to fill my old portfolio' },
+              { title: 'Cassette Man', image: 'images/catan_5.png', description: 'This one was for our class, we have to draw an exact copy of our favorite object or thingy' },
+            ]
+          },
+          {
+            id: 'artist2',
+            name: 'Johann',
+            specialty: '2D Digital Artist',
+            avatar: 'A2',
+            profileImage: 'images/meh2.jpg',
+            bio: 'I am an Intermediate artist and a self-taught digital artist with a passion for designing characters and creatures for games and films.',
+            skills: "Great understanding of anatomy, lighting, and color theory. Proficient in Adobe Photoshop, Clip Studio Paint, and Procreate. Skilled in character design, environment art, and digital painting techniques.",
+            email: 'choloombria@gmail.com',
+            instagram: '@sicccccco',
+            website: 'choloombria23.artstation.com',
+            portfolio: [
+              { title: 'THE IMPALER', image: 'images/cho_1.png', description: 'A fan art of Messmer The Impaler from the hit game ELDEN RING.' },
+              { title: 'LIZBETH', image: 'images/cho_2.png', description: 'A proof of character concept from one of my forthcoming comics, BASTAAARD.' },
+              { title: 'SI A', image: 'images/cho_3.png', description: 'Inspired by…. Guess who' },
+              { title: 'HISOKA', image: 'images/cho_4.png', description: 'A fan art of Hisoka Morrow from Hunter x Hunter.' },
+              { title: 'FALIN', image: 'images/cho_5.png', description: 'A fan art of Falin Touden from Dungeon Meshi.' },
+            ]
+          },
+          {
+            id: 'artist3',
+            name: 'Imogene',
+            specialty: 'Digital & Traditional Artist',
+            avatar: 'A3',
+            profileImage: 'images/imo_profile.jpg',
+            bio: "I’m an aspiring artist who loves creating and constantly improving my skills. I mainly work with sketching and illustration, but I’m always curious about trying out new mediums and techniques. I enjoy experimenting, learning from mistakes, and pushing myself to grow with every artwork I make. Art isn’t just something I do, it’s my passion and a big part of who I am. Through my work, I hope to express my ideas, emotions, and creativity while continuing to develop my own style.",
+            skills: "Skills and Expertise: Anatomy, Perspective, Sculpting, Illustration, Photoshop, Blender, Krita",
+            email: 'omiart06@gmail.com',
+            instagram: '@omi_omi8',
+            website: 'www.facebook.com/imogene.narvaes',
+            portfolio: [
+              { title: 'THE SURFING DUCK', image: 'images/imo_1.png', description: ' I felt a little goofy so I made this illustration using krita. It was fun and a bit different from what I usually draw. ' },
+              { title: 'THE WHITE SAPHIR', image: 'images/imo_2.png', description: ' this was a free commission I made for someone very dear to me. I drew it on a small vellum board and placed it in plastic with adhesive. ' },
+              { title: 'THE SEER', image: 'images/imo_3.png', description: 'this is a sculpture that i made using air dry clay, wood base, some metal wirings, and acrylic paint. I made it as a gift for someone. ' },
+              { title: 'WHAT LIES BENEATH', image: 'images/imo_4.png', description: 'I drew this in my sketchbook because I was bored in class. Then finished it once I got home and thought adding her skeletal system would look cool and popping. ' },
+              { title: 'CAT KEYCHAIN', image: 'images/imo_5.png', description: 'I drew this for our activity in our drawing class. I picked this item because it’s important to me and also I have no other things to pick besides this. ' },
+            ]
+          },
+          {
+            id: 'artist4',
+            name: 'Jhon Mark',
+            specialty: 'Artist',
+            avatar: 'A4',
+            profileImage: 'images/artist4-profile.png',
+            bio: 'Write a compelling biography here about Artist 4.',
+            skills: "List the artist's skills, techniques, software, or mediums they work with.",
+            email: 'artist4@email.com',
+            instagram: '@artist4handle',
+            website: 'www.artist4website.com',
+            portfolio: [
+              { title: 'Thomas Shelby', image: 'images/mark_1.png', description: 'A digital paint of Thomas Shelby from Peaky Blinders' },
+              { title: 'Timothee Chalamet', image: 'images/mark_2.png', description: 'A digital paint of Timothee Chalamet' },
+              { title: 'Levi', image: 'images/mark_3.png', description: 'A sketch of Levi Ackerman from Attack On Titan' },
+              { title: 'Levi', image: 'images/mark_4.png', description: 'A sketch of Levi Ackerman from Attack On Titan' },
+              { title: 'Attack On Titan', image: 'images/mark_5.png', description: 'A sketch of Mikasa and Eren' },
+            ]
+          }
+        ];
+
+        const showArtistProfile = (artist) => {
+          setSelectedArtist(artist);
+          setCurrentPage('artist-profile');
+          setClickedItems(new Set());
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        const navigateToPage = (page) => {
+          setCurrentPage(page);
+          setSelectedArtist(null);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        const openLightbox = (image, title, description) => {
+          setLightboxImage({ image, title, description });
+        };
+
+        const closeLightbox = () => {
+          setLightboxImage(null);
+          // Clear selected artwork titles in the grid when the lightbox is closed
+          setClickedItems(new Set());
+        };
+
+        const handleArtworkClick = (index, item) => {
+          // When an artwork is clicked, mark it as selected (persist title/description)
+          const newClickedItems = new Set(clickedItems);
+          newClickedItems.add(index);
+          setClickedItems(newClickedItems);
+        };
+
+        return (
+          <div className="min-h-screen" style={{ paddingBottom: '4rem' }}>
+            {/* Lightbox Modal */}
+            {lightboxImage && (
+              <ImageLightbox
+                image={lightboxImage.image}
+                title={lightboxImage.title}
+                description={lightboxImage.description}
+                onClose={closeLightbox}
+              />
+            )}
+
+            {/* Navigation */}
+            <nav style={{ background: 'rgba(11, 18, 32, 0.95)', padding: '1rem 0', position: 'sticky', top: 0, zIndex: 1000, backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(20, 184, 166, 0.2)', boxShadow: '0 2px 20px rgba(20, 184, 166, 0.1)' }}>
+              <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  {/* Site logo placeholder (use images/logo.png, fall back to images/logo.svg) */}
+                  <img
+                    src="images/logo.png"
+                    alt="ASTROSPHERE logo"
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = 'images/logo.svg'; }}
+                    style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#14b8a6', letterSpacing: '1px' }}>ASTROSPHERE</div>
+                    <div style={{ fontSize: '0.9rem', color: '#94a3b8' }}>by SYNC</div>
+                  </div>
+                </div>
+                <ul style={{ listStyle: 'none', display: 'flex', gap: '1.5rem', margin: 0, padding: 0 }}>
+                  <li>
+                    <button onClick={() => navigateToPage('home')} style={{ fontSize: '1rem', color: currentPage === 'home' ? '#14b8a6' : '#94a3b8', background: 'transparent', border: 'none', transition: 'color 0.3s', padding: '0.5rem 1rem' }}>
+                      Home
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => navigateToPage('about')} style={{ fontSize: '1rem', color: currentPage === 'about' ? '#14b8a6' : '#94a3b8', background: 'transparent', border: 'none', transition: 'color 0.3s', padding: '0.5rem 1rem' }}>
+                      About
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => navigateToPage('contact')} style={{ fontSize: '1rem', color: currentPage === 'contact' ? '#14b8a6' : '#94a3b8', background: 'transparent', border: 'none', transition: 'color 0.3s', padding: '0.5rem 1rem' }}>
+                      Contact
+                    </button>
+                  </li>
+                  <li>
+                    <button id="logoutBtn" onMouseEnter={(e) => e.currentTarget.style.color = '#14b8a6'} onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'} style={{ fontSize: '1rem', color: '#94a3b8', background: 'transparent', border: 'none', transition: 'color 0.3s', padding: '0.5rem 1rem', cursor: 'pointer' }}>
+                      Log Out
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </nav>
+
+            <div style={{ padding: '3rem 1rem', maxWidth: 1200, margin: '0 auto' }}>
+              {/* HOME PAGE */}
+              {currentPage === 'home' && (
+                <div className="animate-fade-in">
+                  <div style={{ textAlign: 'center', padding: '4rem 0 2rem' }}>
+                    <h1 style={{ fontSize: '3.5rem', marginBottom: '1rem', background: 'linear-gradient(90deg,#14b8a6,#06b6d4)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', fontWeight: 700 }}>ASTROSPHERE</h1>
+                    <p style={{ color: '#94a3b8', fontSize: '1.25rem', marginBottom: '0.5rem' }}>Presented by SYNC</p>
+                    <p style={{ color: '#64748b', fontSize: '1.1rem' }}>Discover the creative minds behind our collective</p>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '2rem', marginTop: '3rem' }}>
+                    {artists.map((artist) => (
+                      <div key={artist.id} onClick={() => showArtistProfile(artist)} style={{ background: 'rgba(17,24,39,0.5)', borderRadius: 16, padding: '2rem', textAlign: 'center', cursor: 'pointer', border: '1px solid rgba(148,163,184,0.1)', transition: 'all 0.3s' }} onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-10px)'; e.currentTarget.style.borderColor = 'rgba(20, 184, 166, 0.5)'; e.currentTarget.style.boxShadow = '0 20px 40px rgba(20, 184, 166, 0.2)'; }} onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = 'rgba(148,163,184,0.1)'; e.currentTarget.style.boxShadow = 'none'; }}>
+                        <div className="profile-avatar" style={{ width: 150, height: 150, borderRadius: '50%', background: 'linear-gradient(135deg,#14b8a6,#06b6d4)', margin: '0 auto 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', fontWeight: 700, color: '#fff', boxShadow: '0 10px 30px rgba(20, 184, 166, 0.3)' }}>
+                          {artist.profileImage ? (
+                            <img src={artist.profileImage} alt={artist.name} className="profile-img" />
+                          ) : (
+                            artist.avatar
+                          )}
+                        </div>
+                        <h3 style={{ fontSize: '1.5rem', margin: '0.5rem 0', color: '#ffffff' }}>{artist.name}</h3>
+                        <p style={{ color: '#94a3b8', marginBottom: '1.5rem' }}>{artist.specialty}</p>
+                        <button style={{ background: 'linear-gradient(90deg,#14b8a6,#06b6d4)', color: '#fff', padding: '0.75rem 2rem', borderRadius: 10, border: 'none', fontWeight: 600, fontSize: '1rem' }}>View Portfolio</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ABOUT PAGE */}
+              {currentPage === 'about' && (
+                <div className="animate-fade-in">
+                  <div style={{ textAlign: 'center', padding: '4rem 0' }}>
+                    <h1 style={{ fontSize: '3rem', color: '#14b8a6', fontWeight: 700 }}>About SYNC</h1>
+                    <p style={{ color: '#94a3b8', fontSize: '1.25rem' }}>Our story and mission</p>
+                  </div>
+                  <div style={{ maxWidth: 800, margin: '0 auto', background: 'rgba(17,24,39,0.5)', padding: '2rem', borderRadius: 12, border: '1px solid rgba(20, 184, 166, 0.2)' }}>
+                    <p style={{ color: '#cbd5e1', lineHeight: 1.8, fontSize: '1.1rem' }}>We are SYNC, a collective of four talented artists, each bringing unique perspectives and styles to our work. Our mission is to create exceptional art that inspires and connects with people around the world.</p>
+                    <p style={{ color: '#cbd5e1', lineHeight: 1.8, fontSize: '1.1rem', marginTop: '1rem' }}>Founded in 2025, we collaborate on various projects while maintaining our individual artistic identities. ASTROSPHERE is our digital home where we showcase our work and connect with our audience.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* CONTACT PAGE */}
+              {currentPage === 'contact' && (
+                <div className="animate-fade-in">
+                  <div style={{ textAlign: 'center', padding: '4rem 0' }}>
+                    <h1 style={{ fontSize: '3rem', color: '#14b8a6', fontWeight: 700 }}>Contact Us</h1>
+                    <p style={{ color: '#94a3b8', fontSize: '1.25rem' }}>Get in touch with our Team</p>
+                  </div>
+                  <div style={{ maxWidth: 800, margin: '0 auto', background: 'rgba(17,24,39,0.5)', padding: '2rem', borderRadius: 12, border: '1px solid rgba(20, 184, 166, 0.2)' }}>
+                    <p style={{ color: '#cbd5e1', marginBottom: '1rem', fontSize: '1.1rem' }}><strong style={{ color: '#14b8a6' }}>Admin Email:</strong> choloombria@gmail.com</p>
+                    <p style={{ color: '#cbd5e1', marginBottom: '1rem', fontSize: '1.1rem' }}><strong style={{ color: '#14b8a6' }}>Email:</strong> synchronized@gmail.com</p>
+                    <p style={{ color: '#cbd5e1', marginBottom: '1rem', fontSize: '1.1rem' }}><strong style={{ color: '#14b8a6' }}>Location:</strong> Olongapo City, Philippines</p>
+                    <p style={{ color: '#cbd5e1', fontSize: '1.1rem' }}><strong style={{ color: '#14b8a6' }}>Social Media:</strong> @synccollective</p>
+                  </div>
+                </div>
+              )}
+
+              {/* ARTIST PROFILE PAGE */}
+              {currentPage === 'artist-profile' && selectedArtist && (
+                <div className="animate-fade-in">
+                  <div style={{ textAlign: 'center', padding: '3rem 0', borderBottom: '1px solid rgba(148,163,184,0.1)' }}>
+                    <div className="profile-avatar" style={{ width: 200, height: 200, borderRadius: '50%', background: 'linear-gradient(135deg,#14b8a6,#06b6d4)', margin: '0 auto 2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '4rem', fontWeight: 700, color: '#fff', boxShadow: '0 20px 50px rgba(20, 184, 166, 0.4)' }}>
+                      {selectedArtist.profileImage ? (
+                        <img src={selectedArtist.profileImage} alt={selectedArtist.name} className="profile-img" />
+                      ) : (
+                        selectedArtist.avatar
+                      )}
+                    </div>
+                    <h2 style={{ fontSize: '2.5rem', marginBottom: '0.5rem', color: '#ffffff', fontWeight: 700 }}>{selectedArtist.name}</h2>
+                    <p style={{ color: '#94a3b8', fontSize: '1.25rem', marginBottom: '2rem' }}>{selectedArtist.specialty}</p>
+                    <button onClick={() => navigateToPage('home')} style={{ background: '#111827', color: '#e2e8f0', padding: '0.75rem 1.5rem', borderRadius: 8, border: '1px solid rgba(148,163,184,0.2)', transition: 'all 0.3s', fontSize: '1rem' }} onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(20, 184, 166, 0.1)'; e.currentTarget.style.borderColor = '#14b8a6'; e.currentTarget.style.color = '#14b8a6'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#111827'; e.currentTarget.style.borderColor = 'rgba(148,163,184,0.2)'; e.currentTarget.style.color = '#e2e8f0'; }}>
+                      ← Back to Home
+                    </button>
+                  </div>
+
+                  <div style={{ padding: '3rem 0', display: 'grid', gap: '2rem' }}>
+                    <div style={{ background: 'rgba(17,24,39,0.5)', padding: '2rem', borderRadius: 12, border: '1px solid rgba(148,163,184,0.1)' }}>
+                      <h3 style={{ fontSize: '1.75rem', borderLeft: '4px solid #14b8a6', paddingLeft: '1rem', marginBottom: '1.5rem', color: '#ffffff' }}>About</h3>
+                      <p style={{ color: '#cbd5e1', lineHeight: 1.8, fontSize: '1.05rem' }}>{selectedArtist.bio}</p>
+                    </div>
+                    
+                    <div style={{ background: 'rgba(17,24,39,0.5)', padding: '2rem', borderRadius: 12, border: '1px solid rgba(148,163,184,0.1)' }}>
+                      <h3 style={{ fontSize: '1.75rem', borderLeft: '4px solid #14b8a6', paddingLeft: '1rem', marginBottom: '1.5rem', color: '#ffffff' }}>Portfolio</h3>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1.5rem' }}>
+                        {selectedArtist.portfolio.map((item, index) => (
+                          <div 
+                            key={index} 
+                            className={`portfolio-item ${clickedItems.has(index) ? 'clicked' : ''}`}
+                            style={{ aspectRatio: '1 / 1', background: 'rgba(30,41,59,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, border: '1px solid rgba(148,163,184,0.1)', transition: 'all 0.3s', position: 'relative' }} 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (item.image) {
+                                handleArtworkClick(index, item);
+                                openLightbox(item.image, item.title, item.description);
+                              }
+                            }}
+                            onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(20, 184, 166, 0.5)'; e.currentTarget.style.transform = 'scale(1.05)'; }} 
+                            onMouseLeave={(e) => { 
+                              e.currentTarget.style.borderColor = 'rgba(148,163,184,0.1)'; 
+                              e.currentTarget.style.transform = 'scale(1)'; 
+                            }}
+                          >
+                            {item.image ? (
+                              <>
+                                <img src={item.image} alt={item.title} className="portfolio-img" />
+                                {/* Show title/description only when the item has been clicked (persist) - not on hover */}
+                                {clickedItems.has(index) && (
+                                  <div className="artwork-description" style={{ padding: '0.75rem', textAlign: 'center' }}>
+                                    <div className="artwork-title" style={{ fontWeight: 700, color: '#ffffff', marginBottom: '0.25rem' }}>{item.title || 'TITLE'}</div>
+                                    <div className="artwork-desc" style={{ color: '#94a3b8', fontSize: '0.95rem' }}>{item.description || 'DESCRIPTION'}</div>
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <div style={{ textAlign: 'center' }}>
+                                {/* For non-image items, only show title/description when clicked as well */}
+                                {clickedItems.has(index) ? (
+                                  <>
+                                    <div style={{ fontWeight: 700, color: '#ffffff' }}>{item.title || 'TITLE'}</div>
+                                    <div style={{ color: '#94a3b8', fontSize: '0.95rem' }}>{item.description || 'DESCRIPTION'}</div>
+                                  </>
+                                ) : null}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                    </div>
+                    <div style={{ background: 'rgba(17,24,39,0.5)', padding: '2rem', borderRadius: 12, border: '1px solid rgba(148,163,184,0.1)' }}>
+                      <h3 style={{ fontSize: '1.75rem', borderLeft: '4px solid #14b8a6', paddingLeft: '1rem', marginBottom: '1.5rem', color: '#ffffff' }}>Skills & Expertise</h3>
+                      <p style={{ color: '#cbd5e1', lineHeight: 1.8, fontSize: '1.05rem' }}>{selectedArtist.skills}</p>
+                    </div>
+
+                    <div style={{ background: 'rgba(17,24,39,0.5)', padding: '2rem', borderRadius: 12, border: '1px solid rgba(148,163,184,0.1)' }}>
+                      <h3 style={{ fontSize: '1.75rem', borderLeft: '4px solid #14b8a6', paddingLeft: '1rem', marginBottom: '1.5rem', color: '#ffffff' }}>Contact</h3>
+                      <p style={{ color: '#cbd5e1', marginBottom: '0.75rem', fontSize: '1.05rem' }}><strong style={{ color: '#14b8a6' }}>Email:</strong> {selectedArtist.email}</p>
+                      <p style={{ color: '#cbd5e1', marginBottom: '0.75rem', fontSize: '1.05rem' }}><strong style={{ color: '#14b8a6' }}>Instagram:</strong> {selectedArtist.instagram}</p>
+                      <p style={{ color: '#cbd5e1', fontSize: '1.05rem' }}><strong style={{ color: '#14b8a6' }}>Website:</strong> {selectedArtist.website}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<ArtistPortfolio />);
+    </script>
+      <!-- Firebase Auth (compat) for sign-out button -->
+      <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+      <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+      <script>
+        (function () {
+          // Firebase config - keep in sync with login.js
+          const firebaseConfig = {
+            apiKey: "AIzaSyBy85y_QV-mroCvds2USzSgEU2Md8r_HLo",
+            authDomain: "login-webpage-6ac48.firebaseapp.com",
+            projectId: "login-webpage-6ac48",
+            storageBucket: "login-webpage-6ac48.firebasestorage.app",
+            messagingSenderId: "742431207942",
+            appId: "1:742431207942:web:4f08cd3b09f26d3fd58987"
+          };
+
+          // The logout button is rendered by React; it may not exist yet when this script runs.
+          // Use a short polling loop to wait for the element to appear, then attach the handler.
+          (function waitForLogoutButton() {
+            let attempts = 0;
+            const maxAttempts = 50; // ~10 seconds (50 * 200ms)
+            const interval = setInterval(() => {
+              const logoutBtn = document.getElementById('logoutBtn');
+              attempts++;
+              if (logoutBtn) {
+                clearInterval(interval);
+
+                // Initialize Firebase if available (avoid double-init errors)
+                try {
+                  if (window.firebase && !window.firebase.apps?.length) {
+                    firebase.initializeApp(firebaseConfig);
+                  }
+                } catch (err) {
+                  console.warn('Firebase init warning:', err);
+                }
+
+                if (window.firebase && firebase.auth) {
+                  const auth = firebase.auth();
+                  logoutBtn.addEventListener('click', function () {
+                    auth.signOut().then(() => {
+                      window.location.href = 'login.html';
+                    }).catch((err) => {
+                      console.error('Sign out error:', err);
+                      // fallback: redirect anyway
+                      window.location.href = 'login.html';
+                    });
+                  });
+                } else {
+                  logoutBtn.addEventListener('click', function () {
+                    // fallback: redirect to login page
+                    window.location.href = 'login.html';
+                  });
+                }
+              } else if (attempts >= maxAttempts) {
+                clearInterval(interval);
+                console.warn('logoutBtn not found after waiting');
+              }
+            }, 200);
+          })();
+        })();
+      </script>
+
+          <script type="module">
+            import { initializeApp } from
+            "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+            import { getAuth, onAuthStateChanged } from
+            "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+            import { getFirestore, doc, getDoc } from
+            "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+            // Use the same firebaseConfig as the compat block above
+            const firebaseConfig = {
+              apiKey: "AIzaSyBy85y_QV-mroCvds2USzSgEU2Md8r_HLo",
+              authDomain: "login-webpage-6ac48.firebaseapp.com",
+              projectId: "login-webpage-6ac48",
+              storageBucket: "login-webpage-6ac48.firebasestorage.app",
+              messagingSenderId: "742431207942",
+              appId: "1:742431207942:web:4f08cd3b09f26d3fd58987"
+            };
+
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+
+            onAuthStateChanged(auth, async (user) => {
+              if (!user) {
+                window.location.href = "login.html";
+                return;
+              }
+
+              const snap = await getDoc(doc(db, "users", user.uid));
+              if (snap.exists()) {
+                console.log(snap.data());
+                // display data on page
+              }
+            });
+          </script>
+  </body>
+</html>
